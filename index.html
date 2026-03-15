@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>NAI Enhancer Config Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0c18;
+  --surface: #141428;
+  --surface2: #1a1a32;
+  --border: #2a2a4e;
+  --border-hi: #4a4a7a;
+  --text: #c8c8e8;
+  --text2: #8888aa;
+  --accent: #7a5af0;
+  --accent2: #a88aff;
+  --danger: #e05555;
+  --danger-bg: #2a1515;
+  --green: #55cc88;
+  --green-bg: #152a1a;
+  --gold: #ddaa44;
+  --radius: 8px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* Header */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  backdrop-filter: blur(8px);
+}
+.top-bar h1 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent2);
+  letter-spacing: -0.5px;
+  flex: 1;
+}
+.btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface2);
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: scale(0.97); }
+.btn:hover { border-color: var(--border-hi); color: var(--text); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent2); }
+.btn.danger { border-color: var(--danger); color: var(--danger); }
+
+/* Load area */
+.load-area {
+  padding: 20px 16px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.load-area p { font-size: 13px; color: var(--text2); margin-bottom: 12px; }
+.load-area input[type=file] { display: none; }
+.load-area .btn { font-size: 14px; padding: 12px 24px; }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  position: sticky;
+  top: 52px;
+  z-index: 90;
+}
+.tab {
+  padding: 10px 18px;
+  font-size: 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  color: var(--text2);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+.tab .count {
+  font-size: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 10px;
+  margin-left: 6px;
+}
+.tab.active .count { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Content area */
+.content { padding: 0 0 100px; display: none; }
+.content.active { display: block; }
+
+/* Section header + add */
+.section-bar {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  gap: 8px;
+  position: sticky;
+  top: 96px;
+  z-index: 80;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.section-bar .search-input {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  -webkit-appearance: none;
+}
+.section-bar .search-input:focus { border-color: var(--accent); }
+.section-bar .search-input::placeholder { color: var(--text2); opacity: 0.5; }
+
+/* List items */
+.item-list { list-style: none; }
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+  min-height: 48px;
+}
+.item:hover { background: var(--surface); }
+.item .idx {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--text2);
+  opacity: 0.4;
+  min-width: 28px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.item .tag-text {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text);
+  word-break: break-all;
+  cursor: text;
+  padding: 4px 0;
+}
+.item .jp-text {
+  font-size: 12px;
+  color: var(--gold);
+  min-width: 60px;
+  cursor: text;
+  padding: 4px 0;
+}
+.item .arrow-text {
+  color: var(--text2);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.item .tag-text[contenteditable]:focus,
+.item .jp-text[contenteditable]:focus {
+  outline: 1px solid var(--accent);
+  border-radius: 3px;
+  background: var(--surface2);
+  padding: 4px 6px;
+  margin: -4px -6px;
+}
+.item .toggle-default {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: transparent;
+  transition: all 0.15s;
+}
+.item .toggle-default.on {
+  background: var(--green-bg);
+  border-color: var(--green);
+  color: var(--green);
+}
+.item .del-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  opacity: 0.3;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.item .del-btn:hover { opacity: 1; color: var(--danger); background: var(--danger-bg); }
+
+/* Add row */
+.add-row {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.add-row input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  -webkit-appearance: none;
+}
+.add-row input:focus { border-color: var(--accent); }
+.add-row input::placeholder { color: var(--text2); opacity: 0.5; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 200;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Empty state */
+.empty {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--text2);
+  font-size: 13px;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .top-bar h1 { font-size: 13px; }
+  .tab { padding: 10px 12px; font-size: 11px; }
+  .section-bar { top: 90px; }
+}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <h1>NAI Enhancer Editor</h1>
+  <button class="btn" id="loadBtn">読込</button>
+  <button class="btn primary" id="exportBtn">書出し</button>
+</div>
+
+<div class="load-area" id="loadArea">
+  <p>nai-prompt-enhancer-v3.user.js を読み込んでください</p>
+  <input type="file" id="fileInput" accept=".js,.user.js">
+  <button class="btn" onclick="document.getElementById('fileInput').click()">ファイル選択</button>
+</div>
+
+<div class="tabs" id="tabs" style="display:none">
+  <div class="tab active" data-tab="pos">POS Preset <span class="count" id="posCount">0</span></div>
+  <div class="tab" data-tab="neg">NEG Preset <span class="count" id="negCount">0</span></div>
+  <div class="tab" data-tab="tags">Tag DB <span class="count" id="tagsCount">0</span></div>
+  <div class="tab" data-tab="jp">JP Map <span class="count" id="jpCount">0</span></div>
+</div>
+
+<!-- POS Presets -->
+<div class="content active" id="content-pos">
+  <div class="add-row">
+    <input type="text" id="addPos" placeholder="タグ追加 (Enter)">
+    <button class="btn" onclick="addPreset('pos')">+</button>
+  </div>
+  <ul class="item-list" id="list-pos"></ul>
+</div>
+
+<!-- NEG Presets -->
+<div class="content" id="content-neg">
+  <div class="add-row">
+    <input type="text" id="addNeg" placeholder="タグ追加 (Enter)">
+    <button class="btn" onclick="addPreset('neg')">+</button>
+  </div>
+  <ul class="item-list" id="list-neg"></ul>
+</div>
+
+<!-- TAG DB -->
+<div class="content" id="content-tags">
+  <div class="section-bar">
+    <input type="text" class="search-input" id="searchTags" placeholder="検索…">
+    <button class="btn" onclick="showAddTag()">+</button>
+  </div>
+  <div class="add-row" id="addTagRow" style="display:none">
+    <input type="text" id="addTagInput" placeholder="タグ追加（カンマ区切りで複数OK）">
+    <button class="btn" onclick="addTags()">追加</button>
+  </div>
+  <ul class="item-list" id="list-tags"></ul>
+</div>
+
+<!-- JP Map -->
+<div class="content" id="content-jp">
+  <div class="section-bar">
+    <input type="text" class="search-input" id="searchJP" placeholder="検索…">
+    <button class="btn" onclick="showAddJP()">+</button>
+  </div>
+  <div class="add-row" id="addJPRow" style="display:none">
+    <input type="text" id="addJPKey" placeholder="日本語" style="flex:0.4">
+    <span style="color:var(--text2);align-self:center">→</span>
+    <input type="text" id="addJPVal" placeholder="English tag">
+    <button class="btn" onclick="addJPEntry()">追加</button>
+  </div>
+  <ul class="item-list" id="list-jp"></ul>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let scriptText = '';
+let posPresets = [];
+let negPresets = [];
+let tagDB = [];
+let jpMap = {}; // {jp: en}
+
+// ============================================================
+// PARSE
+// ============================================================
+function parseScript(text) {
+  scriptText = text;
+
+  // QUALITY_PRESETS
+  posPresets = parsePresetArray(text, 'QUALITY_PRESETS');
+  // NEG_QUALITY_PRESETS
+  negPresets = parsePresetArray(text, 'NEG_QUALITY_PRESETS');
+  // TAG_DB
+  tagDB = parseStringArray(text, 'TAG_DB');
+  // JP_MAP
+  jpMap = parseJPMap(text);
+}
+
+function parsePresetArray(text, name) {
+  const re = new RegExp('const\\s+' + name + '\\s*=\\s*\\[([\\s\\S]*?)\\];');
+  const m = text.match(re);
+  if (!m) return [];
+  const items = [];
+  const itemRe = /\{\s*tag:\s*'([^']*)',\s*default:\s*(true|false)\s*\}/g;
+  let match;
+  while ((match = itemRe.exec(m[1]))) {
+    items.push({ tag: match[1], default: match[2] === 'true' });
+  }
+  return items;
+}
+
+function parseStringArray(text, name) {
+  const re = new RegExp('const\\s+' + name + '\\s*=\\s*\\[([\\s\\S]*?)\\];');
+  const m = text.match(re);
+  if (!m) return [];
+  const items = [];
+  const strRe = /'([^']*)'/g;
+  let match;
+  while ((match = strRe.exec(m[1]))) {
+    items.push(match[1]);
+  }
+  return items;
+}
+
+function parseJPMap(text) {
+  const re = /const\s+JP_MAP\s*=\s*\{([\s\S]*?)\};/;
+  const m = text.match(re);
+  if (!m) return {};
+  const map = {};
+  const entryRe = /'([^']+)'\s*:\s*'([^']+)'/g;
+  let match;
+  while ((match = entryRe.exec(m[1]))) {
+    map[match[1]] = match[2];
+  }
+  return map;
+}
+
+// ============================================================
+// SERIALIZE BACK
+// ============================================================
+function buildPresetStr(arr) {
+  return arr.map(p => `    { tag: '${p.tag}', default: ${p.default} },`).join('\n');
+}
+
+function buildTagDBStr(arr) {
+  // Group into lines of ~5 tags
+  const lines = [];
+  for (let i = 0; i < arr.length; i += 5) {
+    const chunk = arr.slice(i, i + 5).map(t => `'${t}'`).join(',');
+    lines.push('    ' + chunk + ',');
+  }
+  return lines.join('\n');
+}
+
+function buildJPMapStr(map) {
+  const entries = Object.entries(map);
+  const lines = [];
+  for (let i = 0; i < entries.length; i += 3) {
+    const chunk = entries.slice(i, i + 3).map(([k,v]) => `'${k}':'${v}'`).join(',');
+    lines.push('    ' + chunk + ',');
+  }
+  return lines.join('\n');
+}
+
+function exportScript() {
+  if (!scriptText) { toast('先にファイルを読み込んでください'); return; }
+
+  let out = scriptText;
+
+  // Replace QUALITY_PRESETS
+  out = out.replace(
+    /(const\s+QUALITY_PRESETS\s*=\s*\[)\s*([\s\S]*?)(\s*\];)/,
+    `$1\n${buildPresetStr(posPresets)}\n  $3`
+  );
+
+  // Replace NEG_QUALITY_PRESETS
+  out = out.replace(
+    /(const\s+NEG_QUALITY_PRESETS\s*=\s*\[)\s*([\s\S]*?)(\s*\];)/,
+    `$1\n${buildPresetStr(negPresets)}\n  $3`
+  );
+
+  // Replace TAG_DB
+  out = out.replace(
+    /(const\s+TAG_DB\s*=\s*\[)\s*([\s\S]*?)(\s*\];)/,
+    `$1\n${buildTagDBStr(tagDB)}\n  $3`
+  );
+
+  // Replace JP_MAP
+  out = out.replace(
+    /(const\s+JP_MAP\s*=\s*\{)\s*([\s\S]*?)(\s*\};)/,
+    `$1\n${buildJPMapStr(jpMap)}\n  $3`
+  );
+
+  // Download
+  const blob = new Blob([out], { type: 'text/javascript' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'nai-prompt-enhancer-v3.user.js';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('書き出しました');
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function renderAll() {
+  renderPresets('pos', posPresets);
+  renderPresets('neg', negPresets);
+  renderTags();
+  renderJP();
+  updateCounts();
+}
+
+function updateCounts() {
+  document.getElementById('posCount').textContent = posPresets.length;
+  document.getElementById('negCount').textContent = negPresets.length;
+  document.getElementById('tagsCount').textContent = tagDB.length;
+  document.getElementById('jpCount').textContent = Object.keys(jpMap).length;
+}
+
+function renderPresets(type, arr) {
+  const list = document.getElementById('list-' + type);
+  list.innerHTML = '';
+  arr.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = 'item';
+    li.innerHTML = `
+      <span class="idx">${i + 1}</span>
+      <span class="toggle-default ${p.default ? 'on' : ''}" data-i="${i}" data-type="${type}">✓</span>
+      <span class="tag-text" contenteditable="true" data-i="${i}" data-type="${type}">${esc(p.tag)}</span>
+      <button class="del-btn" data-i="${i}" data-type="${type}">✕</button>
+    `;
+    list.appendChild(li);
+  });
+
+  // Events
+  list.querySelectorAll('.toggle-default').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = +el.dataset.i;
+      const a = type === 'pos' ? posPresets : negPresets;
+      a[idx].default = !a[idx].default;
+      el.classList.toggle('on');
+    });
+  });
+  list.querySelectorAll('.tag-text[contenteditable]').forEach(el => {
+    el.addEventListener('blur', () => {
+      const idx = +el.dataset.i;
+      const a = type === 'pos' ? posPresets : negPresets;
+      a[idx].tag = el.textContent.trim();
+    });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+    });
+  });
+  list.querySelectorAll('.del-btn').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = +el.dataset.i;
+      const a = type === 'pos' ? posPresets : negPresets;
+      a.splice(idx, 1);
+      renderPresets(type, a);
+      updateCounts();
+    });
+  });
+}
+
+let tagFilter = '';
+function renderTags() {
+  const list = document.getElementById('list-tags');
+  list.innerHTML = '';
+  const filtered = tagFilter
+    ? tagDB.map((t, i) => ({ t, i })).filter(x => x.t.toLowerCase().includes(tagFilter.toLowerCase()))
+    : tagDB.map((t, i) => ({ t, i }));
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty">該当なし</div>';
+    return;
+  }
+
+  filtered.forEach(({ t, i }) => {
+    const li = document.createElement('li');
+    li.className = 'item';
+    // Show JP alias hint if exists
+    const jpHints = Object.entries(jpMap).filter(([, v]) => v === t).map(([k]) => k);
+    const hint = jpHints.length ? `<span style="color:var(--gold);font-size:11px;opacity:0.6;margin-left:8px">${jpHints.join(' ')}</span>` : '';
+    li.innerHTML = `
+      <span class="idx">${i + 1}</span>
+      <span class="tag-text" contenteditable="true" data-i="${i}">${esc(t)}</span>
+      ${hint}
+      <button class="del-btn" data-i="${i}">✕</button>
+    `;
+    list.appendChild(li);
+  });
+
+  list.querySelectorAll('.tag-text[contenteditable]').forEach(el => {
+    el.addEventListener('blur', () => {
+      const idx = +el.dataset.i;
+      tagDB[idx] = el.textContent.trim();
+    });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+    });
+  });
+  list.querySelectorAll('.del-btn').forEach(el => {
+    el.addEventListener('click', () => {
+      tagDB.splice(+el.dataset.i, 1);
+      renderTags();
+      updateCounts();
+    });
+  });
+}
+
+let jpFilter = '';
+function renderJP() {
+  const list = document.getElementById('list-jp');
+  list.innerHTML = '';
+  let entries = Object.entries(jpMap);
+  if (jpFilter) {
+    const q = jpFilter.toLowerCase();
+    entries = entries.filter(([k, v]) => k.includes(q) || v.toLowerCase().includes(q));
+  }
+
+  if (entries.length === 0) {
+    list.innerHTML = '<div class="empty">該当なし</div>';
+    return;
+  }
+
+  entries.forEach(([jp, en], i) => {
+    const li = document.createElement('li');
+    li.className = 'item';
+    li.innerHTML = `
+      <span class="idx">${i + 1}</span>
+      <span class="jp-text" contenteditable="true" data-key="${esc(jp)}">${esc(jp)}</span>
+      <span class="arrow-text">→</span>
+      <span class="tag-text" contenteditable="true" data-key="${esc(jp)}">${esc(en)}</span>
+      <button class="del-btn" data-key="${esc(jp)}">✕</button>
+    `;
+    list.appendChild(li);
+  });
+
+  list.querySelectorAll('.jp-text[contenteditable]').forEach(el => {
+    el.addEventListener('blur', () => {
+      const oldKey = el.dataset.key;
+      const newKey = el.textContent.trim();
+      if (newKey && newKey !== oldKey) {
+        const val = jpMap[oldKey];
+        delete jpMap[oldKey];
+        jpMap[newKey] = val;
+        renderJP();
+      }
+    });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+  });
+  list.querySelectorAll('.tag-text[contenteditable]').forEach(el => {
+    el.addEventListener('blur', () => {
+      const key = el.dataset.key;
+      jpMap[key] = el.textContent.trim();
+    });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+  });
+  list.querySelectorAll('.del-btn').forEach(el => {
+    el.addEventListener('click', () => {
+      delete jpMap[el.dataset.key];
+      renderJP();
+      updateCounts();
+    });
+  });
+}
+
+// ============================================================
+// ADD OPERATIONS
+// ============================================================
+function addPreset(type) {
+  const input = document.getElementById(type === 'pos' ? 'addPos' : 'addNeg');
+  const val = input.value.trim();
+  if (!val) return;
+  const arr = type === 'pos' ? posPresets : negPresets;
+  arr.push({ tag: val, default: false });
+  input.value = '';
+  renderPresets(type, arr);
+  updateCounts();
+  toast('追加: ' + val);
+}
+
+function showAddTag() {
+  const row = document.getElementById('addTagRow');
+  row.style.display = row.style.display === 'none' ? 'flex' : 'none';
+  if (row.style.display === 'flex') document.getElementById('addTagInput').focus();
+}
+
+function addTags() {
+  const input = document.getElementById('addTagInput');
+  const val = input.value.trim();
+  if (!val) return;
+  const newTags = val.split(',').map(t => t.trim()).filter(Boolean);
+  const added = [];
+  newTags.forEach(t => {
+    if (!tagDB.includes(t)) { tagDB.push(t); added.push(t); }
+  });
+  input.value = '';
+  renderTags();
+  updateCounts();
+  if (added.length) toast(added.length + '件追加');
+}
+
+function showAddJP() {
+  const row = document.getElementById('addJPRow');
+  row.style.display = row.style.display === 'none' ? 'flex' : 'none';
+  if (row.style.display === 'flex') document.getElementById('addJPKey').focus();
+}
+
+function addJPEntry() {
+  const kInput = document.getElementById('addJPKey');
+  const vInput = document.getElementById('addJPVal');
+  const k = kInput.value.trim();
+  const v = vInput.value.trim();
+  if (!k || !v) return;
+  jpMap[k] = v;
+  kInput.value = '';
+  vInput.value = '';
+  renderJP();
+  updateCounts();
+  toast('追加: ' + k + ' → ' + v);
+}
+
+// ============================================================
+// UTIL
+// ============================================================
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ============================================================
+// EVENTS
+// ============================================================
+
+// File load
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    parseScript(ev.target.result);
+    document.getElementById('loadArea').style.display = 'none';
+    document.getElementById('tabs').style.display = 'flex';
+    renderAll();
+    toast('読み込み完了');
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('loadBtn').addEventListener('click', () => {
+  document.getElementById('fileInput').click();
+});
+
+document.getElementById('exportBtn').addEventListener('click', exportScript);
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('content-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// Search
+document.getElementById('searchTags').addEventListener('input', e => {
+  tagFilter = e.target.value;
+  renderTags();
+});
+
+document.getElementById('searchJP').addEventListener('input', e => {
+  jpFilter = e.target.value;
+  renderJP();
+});
+
+// Enter to add
+document.getElementById('addPos').addEventListener('keydown', e => { if (e.key === 'Enter') addPreset('pos'); });
+document.getElementById('addNeg').addEventListener('keydown', e => { if (e.key === 'Enter') addPreset('neg'); });
+document.getElementById('addTagInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTags(); });
+document.getElementById('addJPVal').addEventListener('keydown', e => { if (e.key === 'Enter') addJPEntry(); });
+
+</script>
+</body>
+</html>
