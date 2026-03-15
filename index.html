@@ -306,7 +306,7 @@ body {
 
 <div class="load-area" id="loadArea">
   <p>nai-prompt-enhancer-v3.user.js を読み込んでください</p>
-  <input type="file" id="fileInput" accept=".js,.user.js">
+  <input type="file" id="fileInput" accept="*/*">
   <button class="btn" onclick="document.getElementById('fileInput').click()">ファイル選択</button>
 </div>
 
@@ -487,14 +487,16 @@ function exportScript() {
   );
 
   // Download
-  const blob = new Blob([out], { type: 'text/javascript' });
+  const blob = new Blob([out], { type: 'application/javascript' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = 'nai-prompt-enhancer-v3.user.js';
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
-  toast('書き出しました');
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  toast('書き出しました（共有シートからFilesに保存）');
 }
 
 // ============================================================
@@ -744,11 +746,20 @@ document.getElementById('fileInput').addEventListener('change', e => {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = ev => {
-    parseScript(ev.target.result);
-    document.getElementById('loadArea').style.display = 'none';
-    document.getElementById('tabs').style.display = 'flex';
-    renderAll();
-    toast('読み込み完了');
+    try {
+      parseScript(ev.target.result);
+      if (!posPresets.length && !negPresets.length && !tagDB.length && !Object.keys(jpMap).length) {
+        toast('⚠ パース失敗: user.jsの形式が違うかも');
+        return;
+      }
+      document.getElementById('loadArea').style.display = 'none';
+      document.getElementById('tabs').style.display = 'flex';
+      renderAll();
+      toast('読み込み完了 (' + file.name + ')');
+    } catch(e) {
+      toast('⚠ エラー: ' + e.message);
+      console.error(e);
+    }
   };
   reader.readAsText(file);
 });
